@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>S.A.G.E — Personal AI Assistant</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Orbitron:wght@400;700;900&display=swap');
+  :root {
+    --bg:#020a04;--bg2:#061209;--bg3:#0a1f0e;--bg4:#0d2612;
+    --accent:#00e676;--accent2:#00a152;--accent3:#003d1f;
+    --success:#69f0ae;--warn:#ffd740;--error:#ff5252;
+    --text:#c8f5d8;--text2:#4caf7d;--text3:#1b5e35;
+    --border:#0f3d1c;--user-bg:#071a0a;--ai-bg:#030d05;
+    --font:'Share Tech Mono',monospace;--head:'Orbitron',monospace;--body:'Rajdhani',sans-serif;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;overflow:hidden}
+  body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,230,118,.007) 2px,rgba(0,230,118,.007) 4px);pointer-events:none;z-index:9999}
+  body::before{content:'';position:fixed;inset:0;background:linear-gradient(var(--accent3) 1px,transparent 1px),linear-gradient(90deg,var(--accent3) 1px,transparent 1px);background-size:44px 44px;opacity:.1;pointer-events:none;z-index:0}
+  #app{display:grid;grid-template-rows:56px 1fr;grid-template-columns:210px 1fr;height:100vh;position:relative;z-index:1}
+  /* HEADER */
+  #header{grid-column:1/-1;background:#010602;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:16px}
+  #logo{font-family:var(--head);font-size:17px;font-weight:900;color:var(--accent);letter-spacing:6px;display:flex;align-items:center;gap:10px}
+  .logo-diamond{width:18px;height:18px;background:var(--accent);clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);animation:pdiamond 2s ease-in-out infinite;flex-shrink:0}
+  @keyframes pdiamond{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.8)}}
+  .logo-sub{font-size:9px;color:var(--text3);letter-spacing:3px;font-family:var(--font);margin-left:2px;align-self:flex-end;margin-bottom:2px}
+  #header-right{margin-left:auto;display:flex;align-items:center;gap:20px}
+  .h-stat{font-size:11px;color:var(--text3)}
+  .h-stat span{color:var(--accent)}
+  #status-badge{font-size:10px;font-family:var(--head);letter-spacing:2px;padding:4px 12px;border:1px solid var(--accent3);border-radius:2px;color:var(--text3);transition:color .3s,border-color .3s,background .3s}
+  #status-badge.listening{color:var(--success);border-color:var(--success);background:rgba(105,240,174,.05)}
+  #status-badge.thinking{color:var(--warn);border-color:var(--warn);background:rgba(255,215,64,.05)}
+  #status-badge.speaking{color:var(--accent);border-color:var(--accent);background:rgba(0,230,118,.05)}
+  #status-badge.error{color:var(--error);border-color:var(--error);background:rgba(255,82,82,.05)}
+  /* SIDEBAR */
+  #sidebar{background:#010602;border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+  #avatar-wrap{padding:18px 0 12px;display:flex;flex-direction:column;align-items:center;border-bottom:1px solid var(--border)}
+  #av-name{font-size:14px;color:var(--accent);font-family:var(--head);letter-spacing:4px;margin-top:6px;font-weight:700}
+  #av-status{font-size:9px;letter-spacing:3px;color:var(--success);margin-top:3px;font-family:var(--head)}
+  #av-model{font-size:10px;color:var(--text3);margin-top:2px;font-family:var(--font)}
+  .nav-btn{display:flex;align-items:center;gap:10px;padding:11px 18px;background:none;border:none;border-left:2px solid transparent;color:var(--text3);font-family:var(--font);font-size:11px;cursor:pointer;width:100%;text-align:left;transition:all .15s;letter-spacing:2px}
+  .nav-btn:hover{background:var(--bg3);color:var(--text2);border-left-color:var(--accent3)}
+  .nav-btn.active{border-left-color:var(--accent);color:var(--accent);background:rgba(0,230,118,.04)}
+  #sidebar-bottom{margin-top:auto;padding:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:7px}
+  .sb-label{font-size:9px;color:var(--text3);letter-spacing:2px;margin-bottom:1px}
+  #model-select{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:11px;padding:6px 8px;border-radius:2px;cursor:pointer;outline:none}
+  #cont-btn{width:100%;padding:6px 8px;background:var(--bg3);border:1px solid var(--border);color:var(--text3);font-family:var(--font);font-size:10px;letter-spacing:1px;cursor:pointer;border-radius:2px;transition:all .15s;text-align:left}
+  #cont-btn:hover{border-color:var(--accent2)}
+  #cont-btn.on{color:var(--success);border-color:var(--success)}
+  .stat-item{display:flex;flex-direction:column;gap:3px}
+  .stat-row{display:flex;justify-content:space-between;font-size:9px;color:var(--text3)}
+  .stat-row span{color:var(--text2)}
+  .stat-bar{height:2px;background:var(--bg);border-radius:1px;overflow:hidden}
+  .stat-fill{height:100%;background:var(--accent);border-radius:1px;transition:width .5s}
+  /* MAIN */
+  #main{display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+  .view{display:none;flex:1;overflow:hidden;flex-direction:column}
+  .view.active{display:flex}
+  /* CHAT */
+  #chat-messages{flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+  #chat-messages::-webkit-scrollbar{width:4px}
+  #chat-messages::-webkit-scrollbar-thumb{background:var(--accent3);border-radius:2px}
+  .date-divider{text-align:center;font-size:10px;color:var(--text3);letter-spacing:2px;font-family:var(--font);display:flex;align-items:center;gap:10px;margin:4px 0}
+  .date-divider::before,.date-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+  .bubble{max-width:82%;padding:11px 15px;border-radius:2px;line-height:1.65;animation:fadein .2s ease}
+  @keyframes fadein{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .bubble.user{align-self:flex-end;background:var(--user-bg);border:1px solid var(--border);border-bottom-right-radius:0;color:var(--text)}
+  .bubble.ai{align-self:flex-start;background:var(--ai-bg);border:1px solid var(--accent3);border-bottom-left-radius:0;color:var(--text)}
+  .bubble-label{font-size:9px;letter-spacing:3px;margin-bottom:6px;font-family:var(--head);display:flex;align-items:center;gap:6px}
+  .bubble-label::before{content:'';display:inline-block;width:6px;height:6px;background:currentColor;clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%)}
+  .bubble.user .bubble-label{color:var(--text3)}
+  .bubble.ai .bubble-label{color:var(--accent)}
+  .bubble-text{font-size:14px;white-space:pre-wrap;word-break:break-word;font-family:var(--body);line-height:1.6}
+  .action-tag{font-size:10px;color:var(--text3);margin-top:6px;display:block;font-family:var(--font)}
+  .cursor{display:inline-block;width:8px;height:14px;background:var(--accent);vertical-align:text-bottom;animation:blink 1s step-end infinite}
+  @keyframes blink{50%{opacity:0}}
+  /* Quick chips */
+  #quick-chips{display:flex;gap:6px;padding:8px 14px;background:var(--bg);border-top:1px solid var(--border);overflow-x:auto;flex-shrink:0}
+  #quick-chips::-webkit-scrollbar{display:none}
+  .chip{background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:10px;color:var(--text2);cursor:pointer;white-space:nowrap;transition:all .15s;flex-shrink:0;font-family:var(--font);letter-spacing:1px}
+  .chip:hover{border-color:var(--accent2);color:var(--accent)}
+  /* Viz */
+  #viz-row{height:60px;background:var(--bg2);border-top:1px solid var(--border);display:flex;align-items:center;flex-shrink:0}
+  #wave-canvas{flex:1;height:60px}
+  #orb-wrap{width:76px;height:60px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;border-left:1px solid var(--border)}
+  #orb-canvas{width:48px;height:48px}
+  /* Input */
+  #input-row{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#010602;border-top:1px solid var(--border);flex-shrink:0}
+  #msg-input{flex:1;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:13px;padding:9px 14px;border-radius:2px;outline:none;transition:border-color .2s}
+  #msg-input:focus{border-color:var(--accent2)}
+  #msg-input::placeholder{color:var(--text3)}
+  .ib-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-family:var(--font);font-size:11px;padding:9px 12px;border-radius:2px;cursor:pointer;transition:all .15s;white-space:nowrap;letter-spacing:1px}
+  .ib-btn:hover{border-color:var(--accent2);color:var(--accent)}
+  .ib-btn.primary{background:var(--accent3);border-color:var(--accent2);color:var(--accent)}
+  .ib-btn.primary:hover{background:var(--accent2);color:var(--bg)}
+  /* History */
+  #history-view{padding:20px;overflow-y:auto}
+  .history-entry{border:1px solid var(--border);border-radius:2px;padding:10px 14px;margin-bottom:8px;background:var(--bg2)}
+  .history-role{font-size:9px;color:var(--accent);letter-spacing:3px;margin-bottom:4px;font-family:var(--head)}
+  .history-text{font-size:13px;color:var(--text2);line-height:1.5;font-family:var(--body)}
+  /* Settings */
+  #settings-view{padding:20px;overflow-y:auto}
+  .settings-title{font-family:var(--head);font-size:13px;color:var(--accent);letter-spacing:3px;margin-bottom:20px}
+  .setting-group{margin-bottom:20px}
+  .setting-group-title{font-size:9px;color:var(--text3);letter-spacing:2px;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:5px}
+  .setting-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .setting-label{font-size:11px;color:var(--text2);width:160px;flex-shrink:0;font-family:var(--font)}
+  .setting-input{flex:1;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:11px;padding:7px 10px;border-radius:2px;outline:none;transition:border-color .2s}
+  .setting-input:focus{border-color:var(--accent2)}
+  .save-btn{background:var(--accent3);border:1px solid var(--accent2);color:var(--accent);font-family:var(--head);font-size:11px;letter-spacing:2px;padding:10px 24px;border-radius:2px;cursor:pointer;transition:all .15s;margin-top:8px}
+  .save-btn:hover{background:var(--accent2);color:var(--bg)}
+  /* Plugins */
+  #plugins-view{padding:20px;overflow-y:auto}
+  .plugin-card{border:1px solid var(--border);border-radius:2px;padding:13px 16px;margin-bottom:8px;background:var(--bg2);display:flex;align-items:center;gap:14px;transition:border-color .15s}
+  .plugin-card:hover{border-color:var(--accent3)}
+  .plugin-icon{font-size:20px}
+  .plugin-name{font-family:var(--head);font-size:11px;color:var(--accent);letter-spacing:1px}
+  .plugin-desc{font-size:12px;color:var(--text2);margin-top:3px;font-family:var(--body)}
+  .plugin-badge{margin-left:auto;font-size:9px;padding:3px 8px;border-radius:2px;border:1px solid var(--success);color:var(--success);font-family:var(--head);letter-spacing:1px;flex-shrink:0}
+  /* Log */
+  #log-toggle{background:#010602;border-top:1px solid var(--border);padding:4px 16px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:10px;color:var(--text3);letter-spacing:2px;user-select:none;transition:color .15s;flex-shrink:0}
+  #log-toggle:hover{color:var(--text2)}
+  #log-panel{background:#010602;border-top:1px solid var(--border);max-height:0;overflow:hidden;transition:max-height .25s;flex-shrink:0}
+  #log-panel.open{max-height:110px}
+  #log-text{padding:6px 16px;font-size:10px;color:var(--text3);height:100px;overflow-y:auto;line-height:1.8;font-family:var(--font)}
+  #log-text::-webkit-scrollbar{width:3px}
+  #log-text::-webkit-scrollbar-thumb{background:var(--border)}
+  /* Boot */
+  #boot{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+  #boot-diamond{width:48px;height:48px;background:var(--accent);clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);animation:boot-p 1s ease-in-out infinite}
+  @keyframes boot-p{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.65);opacity:.4}}
+  #boot-logo{font-family:var(--head);font-size:34px;font-weight:900;color:var(--accent);letter-spacing:12px}
+  #boot-tagline{font-size:10px;color:var(--text3);letter-spacing:4px;font-family:var(--font)}
+  #boot-msg{font-size:11px;color:var(--text2);letter-spacing:2px;min-height:18px;font-family:var(--font)}
+  #boot-bar-wrap{width:300px;height:1px;background:var(--bg3)}
+  #boot-bar{height:100%;background:var(--accent);width:0;transition:width .4s}
+  /* Mobile */
+  @media(max-width:600px){
+    #app{grid-template-columns:1fr}
+    #sidebar{display:none}
+    #sidebar.mobile-open{display:flex;position:fixed;left:0;top:56px;bottom:0;width:220px;z-index:500}
+    #menu-btn{display:flex!important}
+  }
+  #menu-btn{display:none;background:none;border:none;color:var(--accent);font-size:20px;cursor:pointer;padding:0 4px}
+  #overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:499}
+  #overlay.show{display:block}
+</style>
+</head>
+<body>
+<div id="boot">
+  <div id="boot-diamond"></div>
+  <div id="boot-logo">S.A.G.E</div>
+  <div id="boot-tagline">SYSTEMATIC AI GUIDANCE ENGINE</div>
+  <div id="boot-msg">INITIALISING…</div>
+  <div id="boot-bar-wrap"><div id="boot-bar"></div></div>
+</div>
+<div id="overlay" onclick="closeSidebar()"></div>
+<div id="app">
+  <header id="header">
+    <button id="menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+    <div id="logo">
+      <div class="logo-diamond"></div>
+      S.A.G.E
+      <span class="logo-sub">PERSONAL AI</span>
+    </div>
+    <div id="header-right">
+      <div class="h-stat">CPU <span id="cpu-val">—</span>%</div>
+      <div class="h-stat">RAM <span id="ram-val">—</span>%</div>
+      <div id="status-badge">● STANDBY</div>
+    </div>
+  </header>
+  <aside id="sidebar">
+    <div id="avatar-wrap">
+      <canvas id="avatar-canvas" width="170" height="130"></canvas>
+      <div id="av-name">S.A.G.E</div>
+      <div id="av-status">ONLINE</div>
+      <div id="av-model">llama3 · local</div>
+    </div>
+    <nav style="display:flex;flex-direction:column;margin-top:4px;">
+      <button class="nav-btn active" onclick="showView('chat',this)"><span>💬</span> CHAT</button>
+      <button class="nav-btn" onclick="showView('history',this)"><span>📋</span> HISTORY</button>
+      <button class="nav-btn" onclick="showView('settings',this)"><span>⚙️</span> SETTINGS</button>
+      <button class="nav-btn" onclick="showView('plugins',this)"><span>🔌</span> PLUGINS</button>
+    </nav>
+    <div id="sidebar-bottom">
+      <div class="sb-label">MODEL</div>
+      <select id="model-select" onchange="onModelChange(this.value)">
+        <option value="llama3">llama3</option>
+        <option value="mistral">mistral</option>
+        <option value="phi3">phi3</option>
+        <option value="llama2">llama2</option>
+      </select>
+      <button id="cont-btn" onclick="toggleContinuous()">⬤ CONTINUOUS: OFF</button>
+      <div class="sb-label" style="margin-top:6px;">SYSTEM</div>
+      <div class="stat-item">
+        <div class="stat-row">CPU <span id="cpu-sb">—%</span></div>
+        <div class="stat-bar"><div class="stat-fill" id="cpu-bar" style="width:0%"></div></div>
+      </div>
+      <div class="stat-item" style="margin-top:5px;">
+        <div class="stat-row">RAM <span id="ram-sb">—%</span></div>
+        <div class="stat-bar"><div class="stat-fill" id="ram-bar" style="width:0%;background:var(--accent2)"></div></div>
+      </div>
+    </div>
+  </aside>
+  <main id="main">
+    <section id="view-chat" class="view active">
+      <div id="chat-messages">
+        <div class="date-divider" id="date-divider"></div>
+      </div>
+      <div id="quick-chips">
+        <div class="chip" onclick="sendQuick('What time is it?')">⏰ TIME</div>
+        <div class="chip" onclick="sendQuick('Help me plan my tasks for today')">📋 TASKS</div>
+        <div class="chip" onclick="sendQuick('Open Chrome')">🌐 CHROME</div>
+        <div class="chip" onclick="sendQuick('Take a screenshot')">📸 SCREENSHOT</div>
+        <div class="chip" onclick="sendQuick('Open Spotify')">🎵 SPOTIFY</div>
+        <div class="chip" onclick="sendQuick('Help me study a topic')">📚 STUDY</div>
+        <div class="chip" onclick="sendQuick('What can you help me with?')">❓ HELP</div>
+      </div>
+      <div id="viz-row">
+        <canvas id="wave-canvas"></canvas>
+        <div id="orb-wrap" onclick="toggleMic()" title="Ctrl+M for voice">
+          <canvas id="orb-canvas"></canvas>
+        </div>
+      </div>
+      <div id="input-row">
+        <input id="msg-input" type="text" placeholder="How may I assist you today? (Enter to send)" autocomplete="off" onkeydown="if(event.key==='Enter')sendMessage()"/>
+        <button class="ib-btn" onclick="clearChat()">CLR</button>
+        <button class="ib-btn primary" onclick="sendMessage()">SEND ⟩</button>
+      </div>
+    </section>
+    <section id="view-history" class="view">
+      <div id="history-view">
+        <div style="font-family:var(--head);font-size:13px;color:var(--accent);letter-spacing:3px;margin-bottom:16px;">SESSION HISTORY</div>
+        <div id="history-list"></div>
+      </div>
+    </section>
+    <section id="view-settings" class="view">
+      <div id="settings-view">
+        <div class="settings-title">SYSTEM CONFIGURATION</div>
+        <div class="setting-group">
+          <div class="setting-group-title">AI ENGINE</div>
+          <div class="setting-row"><span class="setting-label">Ollama Host</span><input class="setting-input" id="s-host" value="http://localhost:11434"/></div>
+          <div class="setting-row"><span class="setting-label">Model</span><input class="setting-input" id="s-model" value="llama3"/></div>
+          <div class="setting-row"><span class="setting-label">Timeout (s)</span><input class="setting-input" id="s-timeout" value="120"/></div>
+        </div>
+        <div class="setting-group">
+          <div class="setting-group-title">PERSONAL</div>
+          <div class="setting-row"><span class="setting-label">Your Name</span><input class="setting-input" id="s-username" placeholder="Enter your name…"/></div>
+          <div class="setting-row"><span class="setting-label">Wake Phrase</span><input class="setting-input" id="s-wake" value="hey sage"/></div>
+        </div>
+        <div class="setting-group">
+          <div class="setting-group-title">SPEECH</div>
+          <div class="setting-row"><span class="setting-label">Whisper Model</span><input class="setting-input" id="s-whisper" value="base"/></div>
+          <div class="setting-row"><span class="setting-label">Language</span><input class="setting-input" id="s-lang" value="en"/></div>
+        </div>
+        <button class="save-btn" onclick="saveSettings()">SAVE CONFIGURATION</button>
+        <div id="save-confirm" style="display:none;color:var(--success);font-size:11px;margin-top:10px;letter-spacing:2px;">✓ CONFIGURATION SAVED</div>
+      </div>
+    </section>
+    <section id="view-plugins" class="view">
+      <div id="plugins-view">
+        <div style="font-family:var(--head);font-size:13px;color:var(--accent);letter-spacing:3px;margin-bottom:16px;">ACTIVE MODULES</div>
+        <div class="plugin-card"><div class="plugin-icon">🌐</div><div><div class="plugin-name">WEB CONTROL</div><div class="plugin-desc">Open URLs, search online, launch Chrome</div></div><div class="plugin-badge">ACTIVE</div></div>
+        <div class="plugin-card"><div class="plugin-icon">🔍</div><div><div class="plugin-name">FILE SEARCH</div><div class="plugin-desc">Search files across your home directory</div></div><div class="plugin-badge">ACTIVE</div></div>
+        <div class="plugin-card"><div class="plugin-icon">⚡</div><div><div class="plugin-name">SYSTEM CONTROL</div><div class="plugin-desc">Volume, screenshot, shutdown, sleep</div></div><div class="plugin-badge">ACTIVE</div></div>
+        <div class="plugin-card"><div class="plugin-icon">📚</div><div><div class="plugin-name">STUDY ASSISTANT</div><div class="plugin-desc">Summaries, explanations, learning plans</div></div><div class="plugin-badge">ACTIVE</div></div>
+        <div class="plugin-card"><div class="plugin-icon">📋</div><div><div class="plugin-name">PRODUCTIVITY</div><div class="plugin-desc">Task planning, reminders, work summaries</div></div><div class="plugin-badge">ACTIVE</div></div>
+        <div class="plugin-card"><div class="plugin-icon">🎵</div><div><div class="plugin-name">APP LAUNCHER</div><div class="plugin-desc">Launch Spotify, VS Code, Chrome, Explorer</div></div><div class="plugin-badge">ACTIVE</div></div>
+        <div class="plugin-card" style="border-style:dashed;opacity:.4;"><div class="plugin-icon">➕</div><div><div class="plugin-name">ADD MODULE</div><div class="plugin-desc">Drop any .py file with handle(verb,arg) into /plugins</div></div></div>
+      </div>
+    </section>
+    <div id="log-toggle" onclick="toggleLog()">▲ SYSTEM LOG</div>
+    <div id="log-panel"><div id="log-text"></div></div>
+  </main>
+</div>
+<script>
+const S = {
+  messages:[], history:[], micActive:false, continuous:false, logOpen:false,
+  audioLevels:new Array(48).fill(0),
+  cfg:{ host:'http://localhost:11434', model:'llama3', username:'', wake:'hey sage' }
+};
+
+function sysPrompt() {
+  const u = S.cfg.username ? `The user's name is ${S.cfg.username}. Address them by name.` : '';
+  return `You are SAGE (Systematic AI Guidance Engine), a professional and formal personal AI assistant. ${u} You specialise in everyday tasks, studying and learning, work and productivity, and entertainment. Be concise, precise, and professional — like a highly capable executive assistant. When asked to perform system actions respond with a short confirmation and an action tag like [ACTION:open_chrome], [ACTION:screenshot], [ACTION:search_files:query], [ACTION:open_spotify], [ACTION:open_url:https://...], [ACTION:volume_up], [ACTION:time], [ACTION:date]. Keep responses clear and well-structured.`;
+}
+
+// Boot
+const bootMsgs=['INITIALISING CORE SYSTEMS…','LOADING AI ENGINE…','CALIBRATING MODULES…','ESTABLISHING CONNECTION…','ALL SYSTEMS OPERATIONAL.'];
+let bi=0;
+function runBoot(){
+  const me=document.getElementById('boot-msg'), be=document.getElementById('boot-bar');
+  function step(){
+    if(bi<bootMsgs.length){
+      me.textContent=bootMsgs[bi];
+      be.style.width=((bi+1)/bootMsgs.length*100)+'%';
+      bi++;
+      setTimeout(step, bi===bootMsgs.length?800:460);
+    } else {
+      const b=document.getElementById('boot');
+      b.style.transition='opacity .6s'; b.style.opacity='0';
+      setTimeout(()=>{
+        b.style.display='none';
+        document.getElementById('date-divider').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+        const u=S.cfg.username?`, ${S.cfg.username}`:'';
+        addMsg('ai',`Good day${u}. I am S.A.G.E — your Systematic AI Guidance Engine.\n\nI am fully operational and ready to assist you with your tasks, studies, work, and more.\n\nHow may I be of service?`);
+        log('[BOOT] All systems operational.');
+        log('[AI] Ollama ready · Model: '+S.cfg.model);
+        startFX();
+      },600);
+    }
+  }
+  step();
+}
+window.addEventListener('load',()=>setTimeout(runBoot,400));
+
+function addMsg(role, text, noHistory=false){
+  const wrap=document.getElementById('chat-messages');
+  const div=document.createElement('div'); div.className='bubble '+role;
+  const lbl=document.createElement('div'); lbl.className='bubble-label';
+  lbl.textContent=role==='user'?(S.cfg.username||'YOU'):'S.A.G.E';
+  const body=document.createElement('div'); body.className='bubble-text';
+  const display=text.replace(/\[ACTION:[^\]]+\]/g,'').trim();
+  const actions=text.match(/\[ACTION:[^\]]+\]/g)||[];
+  body.textContent=display;
+  div.appendChild(lbl); div.appendChild(body);
+  if(actions.length&&role==='ai'){const at=document.createElement('div');at.className='action-tag';at.textContent=actions.join('  ');div.appendChild(at);}
+  wrap.appendChild(div); wrap.scrollTop=wrap.scrollHeight;
+  if(!noHistory){S.messages.push({role,text:display});S.history.push({role,text:display,time:new Date().toLocaleTimeString()});}
+  return body;
+}
+
+async function sendMessage(text){
+  const inp=document.getElementById('msg-input');
+  const msg=(text||inp.value).trim(); if(!msg)return;
+  inp.value='';
+  addMsg('user',msg);
+  log('[USER] '+msg);
+  setStatus('thinking');
+
+  const host=document.getElementById('s-host').value.trim()||'http://localhost:11434';
+  const model=document.getElementById('s-model').value.trim()||'llama3';
+  const messages=[
+    {role:'system',content:sysPrompt()},
+    ...S.messages.slice(-12).map(m=>({role:m.role==='ai'?'assistant':'user',content:m.text})),
+    {role:'user',content:msg}
+  ];
+
+  try{
+    const res=await fetch(`${host}/api/chat`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model,messages,stream:true})
+    });
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const wrap=document.getElementById('chat-messages');
+    const div=document.createElement('div'); div.className='bubble ai';
+    const lbl=document.createElement('div'); lbl.className='bubble-label'; lbl.textContent='S.A.G.E';
+    const body=document.createElement('div'); body.className='bubble-text';
+    const cur=document.createElement('span'); cur.className='cursor';
+    body.appendChild(cur); div.appendChild(lbl); div.appendChild(body);
+    wrap.appendChild(div); wrap.scrollTop=wrap.scrollHeight;
+
+    setStatus('speaking');
+    const reader=res.body.getReader(), decoder=new TextDecoder();
+    let full='';
+    while(true){
+      const{done,value}=await reader.read(); if(done)break;
+      const lines=decoder.decode(value).split('\n').filter(l=>l.trim());
+      for(const line of lines){
+        try{
+          const obj=JSON.parse(line);
+          const token=obj?.message?.content||'';
+          if(token){full+=token;body.textContent=full.replace(/\[ACTION:[^\]]+\]/g,'').trim();body.appendChild(cur);wrap.scrollTop=wrap.scrollHeight;}
+          if(obj.done)break;
+        }catch{}
+      }
+    }
+    const display=full.replace(/\[ACTION:[^\]]+\]/g,'').trim();
+    body.textContent=display;
+    const actions=full.match(/\[ACTION:[^\]]+\]/g)||[];
+    if(actions.length){const at=document.createElement('div');at.className='action-tag';at.textContent=actions.join('  ');div.appendChild(at);}
+    S.messages.push({role:'ai',text:display});
+    S.history.push({role:'ai',text:display,time:new Date().toLocaleTimeString()});
+    log('[SAGE] '+display.slice(0,80)+(display.length>80?'…':''));
+    setStatus('standby');
+
+  }catch(err){
+    log('[ERROR] '+err.message);
+    addMsg('ai','I was unable to connect to the AI engine.\n\nPlease ensure Ollama is running:\n1. Open PowerShell\n2. Run: $env:OLLAMA_ORIGINS="*"; $env:OLLAMA_HOST="0.0.0.0:11434"; ollama serve\n3. Try again.');
+    setStatus('error');
+    setTimeout(()=>setStatus('standby'),3000);
+  }
+}
+
+function sendQuick(t){document.getElementById('msg-input').value=t;sendMessage(t);}
+
+function clearChat(){
+  const w=document.getElementById('chat-messages');
+  w.innerHTML='<div class="date-divider" id="date-divider">'+new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+'</div>';
+  S.messages=[];
+  log('[SYSTEM] Session cleared.');
+  addMsg('ai','Session cleared. I am ready for your next instruction.',true);
+}
+
+const sMap={standby:{t:'● STANDBY',c:''},listening:{t:'● LISTENING',c:'listening'},thinking:{t:'● PROCESSING',c:'thinking'},speaking:{t:'● RESPONDING',c:'speaking'},error:{t:'● ERROR',c:'error'}};
+function setStatus(s){const el=document.getElementById('status-badge'),m=sMap[s]||sMap.standby;el.textContent=m.t;el.className=m.c;}
+
+function showView(v,btn){
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(v==='history')renderHistory();
+}
+
+function renderHistory(){
+  const l=document.getElementById('history-list');
+  if(!S.history.length){l.innerHTML='<div style="color:var(--text3);font-size:12px;">No session history yet.</div>';return;}
+  l.innerHTML=S.history.map(m=>`<div class="history-entry"><div class="history-role">${m.role==='user'?(S.cfg.username||'YOU'):'S.A.G.E'} · ${m.time}</div><div class="history-text">${m.text}</div></div>`).join('');
+}
+
+function saveSettings(){
+  S.cfg.host=document.getElementById('s-host').value;
+  S.cfg.model=document.getElementById('s-model').value;
+  S.cfg.username=document.getElementById('s-username').value;
+  S.cfg.wake=document.getElementById('s-wake').value;
+  document.getElementById('av-model').textContent=S.cfg.model+' · local';
+  const c=document.getElementById('save-confirm');
+  c.style.display='block'; setTimeout(()=>c.style.display='none',2500);
+  log('[SETTINGS] Configuration saved.');
+}
+
+function toggleMic(){
+  S.micActive=!S.micActive;
+  if(S.micActive){setStatus('listening');log('[STT] Listening… (Ctrl+M to stop)');setTimeout(()=>{if(S.micActive){S.micActive=false;setStatus('standby');log('[STT] No input detected.');}},5000);}
+  else setStatus('standby');
+}
+
+function toggleContinuous(){
+  S.continuous=!S.continuous;
+  const b=document.getElementById('cont-btn');
+  b.textContent='⬤ CONTINUOUS: '+(S.continuous?'ON':'OFF');
+  b.classList.toggle('on',S.continuous);
+  log('[SYSTEM] Continuous mode '+(S.continuous?'enabled.':'disabled.'));
+}
+
+function onModelChange(v){S.cfg.model=v;document.getElementById('s-model').value=v;document.getElementById('av-model').textContent=v+' · local';log('[MODEL] Switched to '+v);}
+
+function toggleLog(){
+  S.logOpen=!S.logOpen;
+  document.getElementById('log-panel').classList.toggle('open',S.logOpen);
+  document.getElementById('log-toggle').textContent=(S.logOpen?'▼':'▲')+' SYSTEM LOG';
+}
+function log(msg){const el=document.getElementById('log-text');el.innerHTML+=`<div>[${new Date().toLocaleTimeString()}]  ${msg}</div>`;el.scrollTop=el.scrollHeight;}
+
+// Animations
+function startFX(){drawAvatar();drawWave();drawOrb();updateStats();}
+
+const ac=document.getElementById('avatar-canvas').getContext('2d');
+function drawAvatar(){
+  ac.clearRect(0,0,170,130);
+  const cx=85,cy=60,t=performance.now()/1000;
+  [50,36,22].forEach((r,i)=>{
+    ac.save();ac.strokeStyle=i===0?'#00e676':'#003d1f';ac.lineWidth=i===0?1.5:1;
+    ac.setLineDash([5,5]);ac.lineDashOffset=-t*12*(i+1);
+    ac.beginPath();ac.arc(cx,cy,r,0,Math.PI*2);ac.stroke();ac.restore();
+  });
+  const ds=16+Math.sin(t*1.5)*2;
+  ac.save();ac.fillStyle='#061209';ac.strokeStyle='#00e676';ac.lineWidth=1.5;
+  ac.beginPath();ac.moveTo(cx,cy-ds);ac.lineTo(cx+ds*.75,cy);ac.lineTo(cx,cy+ds);ac.lineTo(cx-ds*.75,cy);ac.closePath();ac.fill();ac.stroke();ac.restore();
+  ac.fillStyle='#00e676';ac.beginPath();ac.arc(cx,cy,4,0,Math.PI*2);ac.fill();
+  ac.fillStyle='#00e676';ac.font='bold 8px Orbitron,monospace';ac.textAlign='center';ac.fillText('S.A.G.E',cx,118);
+  requestAnimationFrame(drawAvatar);
+}
+
+const wc_el=document.getElementById('wave-canvas'),wctx=wc_el.getContext('2d');
+function resizeWave(){wc_el.width=wc_el.offsetWidth;wc_el.height=wc_el.offsetHeight;}
+window.addEventListener('resize',resizeWave);setTimeout(resizeWave,150);
+function drawWave(){
+  resizeWave();
+  const w=wc_el.width,h=wc_el.height,t=performance.now()/1000;
+  wctx.clearRect(0,0,w,h);
+  const n=48,bw=3,gap=(w-n*bw)/(n+1),cy=h/2;
+  S.audioLevels=S.audioLevels.map((v,i)=>S.micActive?Math.random()*.9+.1:Math.abs(Math.sin(t*1.4+i*.3))*.16);
+  for(let i=0;i<n;i++){
+    const x=gap+i*(bw+gap),amp=Math.max(2,S.audioLevels[i]*(cy-4));
+    const br=60+Math.round(170*(1-Math.abs(i-n/2)/(n/2)));
+    wctx.fillStyle=`rgb(0,${br},${Math.round(br*.35)})`;
+    wctx.fillRect(x,cy-amp,bw,amp*2);
+  }
+  requestAnimationFrame(drawWave);
+}
+
+const oc_el=document.getElementById('orb-canvas'),octx=oc_el.getContext('2d');
+oc_el.width=48;oc_el.height=48;
+function drawOrb(){
+  octx.clearRect(0,0,48,48);
+  const cx=24,cy=24,r=18;
+  if(S.micActive){for(let ring=3;ring>0;ring--){octx.strokeStyle=`rgba(0,230,118,${ring*.08})`;octx.lineWidth=1;octx.beginPath();octx.arc(cx,cy,r+ring*5,0,Math.PI*2);octx.stroke();}}
+  octx.fillStyle=S.micActive?'#00e676':'#061209';
+  octx.strokeStyle=S.micActive?'#00e676':'#003d1f';octx.lineWidth=1.5;
+  octx.beginPath();octx.arc(cx,cy,r,0,Math.PI*2);octx.fill();octx.stroke();
+  octx.font='14px serif';octx.textAlign='center';octx.textBaseline='middle';octx.fillText('🎙',cx,cy);
+  requestAnimationFrame(drawOrb);
+}
+
+function updateStats(){
+  const cpu=Math.round(20+Math.random()*35),ram=Math.round(48+Math.random()*22);
+  document.getElementById('cpu-val').textContent=cpu;document.getElementById('ram-val').textContent=ram;
+  document.getElementById('cpu-sb').textContent=cpu+'%';document.getElementById('ram-sb').textContent=ram+'%';
+  document.getElementById('cpu-bar').style.width=cpu+'%';document.getElementById('ram-bar').style.width=ram+'%';
+  setTimeout(updateStats,2500);
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.key==='m'){e.preventDefault();toggleMic();}
+  if(e.ctrlKey&&e.key==='l'){e.preventDefault();clearChat();}
+  if(e.key==='Escape'){S.micActive=false;setStatus('standby');}
+});
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('mobile-open');document.getElementById('overlay').classList.toggle('show');}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('mobile-open');document.getElementById('overlay').classList.remove('show');}
+</script>
+</body>
+</html>
